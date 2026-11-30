@@ -85,8 +85,8 @@ Hand-gilded tarot deck ✨ Link in bio #tarot
   setting is added after it. A video with no entry uses `default_caption`. Two sections with the same
   name make the run fail.
 - `state.json` file. The tool uses it to remember which slots it already posted. Do not edit it.
-  It also keeps a `posted` list of every video clip already posted: a clip is never posted twice, so add new clips
-  to Drive when the tool says "no unposted videos left". The list is never trimmed. Before you go back to an older
+  It also keeps a `posted` list of every video clip already posted: a clip is not posted again until every clip
+  in Drive has been posted once. Then the list is cleared for those clips and they all go back in the queue. Before you go back to an older
   version of the tool, save a copy of `state.json`, because the old version drops `posted` on its next post.
   Do not delete it.
 

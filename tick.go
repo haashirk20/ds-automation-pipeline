@@ -230,7 +230,14 @@ func (t *ticker) prepare(ctx context.Context, sl slot, l loaded) (Post, func(), 
 	}
 	musics := l.musics
 	if len(l.cands) > 0 && len(cands) == 0 {
-		return post, cleanup, fmt.Errorf("no unposted videos left: add new clips to Drive videos/ (posted clips are never reposted)")
+		// every clip is posted: start a new round. Saved with the next claim write; dry run never saves it.
+		for _, c := range l.cands {
+			for _, v := range c.vids {
+				delete(l.st.Posted, v.ID)
+			}
+		}
+		cands = l.cands
+		t.log.Info("all clips posted, starting a new round", "slot", sl.ID)
 	}
 	if len(cands) == 0 || len(musics) == 0 {
 		return post, cleanup, fmt.Errorf("need at least one video and one music file (have %d products with videos, %d music)", len(cands), len(musics))

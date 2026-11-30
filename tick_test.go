@@ -358,20 +358,22 @@ func TestTickNeverRepostsAndRecordsAtClaim(t *testing.T) {
 	}
 }
 
-func TestTickAllPostedFailsBeforeClaim(t *testing.T) {
+func TestTickAllPostedStartsNewRound(t *testing.T) {
 	e := newTickEnv(t, settingsOne, probeLong)
-	e.f.get("st").content = `{"claims":{},"posted":{"v1":"x"}}`
-	err := e.tk.tick(context.Background(), e.now, "")
-	if err == nil {
-		t.Fatal("want error")
+	e.f.add("v2", "b.mp4", "video/mp4", "pf", "VID2")
+	// "gone" is a clip no longer in Drive: its entry stays
+	e.f.get("st").content = `{"claims":{},"posted":{"v1":"x","v2":"y","gone":"z"}}`
+	if err := e.tk.tick(context.Background(), e.now, ""); err != nil {
+		t.Fatal(err)
 	}
-	if e.claimed("2026-11-12 09:00#1") || len(e.pubs["youtube"].calls) != 0 || len(e.pubs["facebook"].calls) != 0 {
-		t.Fatal("must not claim or publish")
+	if len(e.pubs["youtube"].calls) != 1 || !e.claimed("2026-11-12 09:00#1") {
+		t.Fatalf("calls %d", len(e.pubs["youtube"].calls))
 	}
-	_, cl, perr := e.tk.prepare(context.Background(), slot{ID: "s"}, mustLoad(t, e))
-	cl()
-	if perr == nil || !strings.Contains(perr.Error(), "no unposted videos left") {
-		t.Fatalf("err %v", perr)
+	p := e.posted()
+	picked := e.pubs["youtube"].calls[0].VideoID
+	other := map[string]string{"v1": "v2", "v2": "v1"}[picked]
+	if len(p) != 2 || p["gone"] != "z" || p[picked] == "" || p[other] != "" {
+		t.Fatalf("picked %s, posted %v", picked, p)
 	}
 }
 
@@ -398,11 +400,6 @@ func TestTickTwoSlotsPickDifferentFiles(t *testing.T) {
 	}
 	if len(e.posted()) != 2 {
 		t.Fatalf("%v", e.posted())
-	}
-	// third slot has nothing left: fails, no extra post
-	e.f.get("st").content = `{"claims":{},"posted":{"v1":"x","v2":"y"}}`
-	if err := e.tk.tick(context.Background(), e.now, ""); err == nil || len(e.pubs["youtube"].calls) != 2 {
-		t.Fatalf("err=%v", err)
 	}
 }
 

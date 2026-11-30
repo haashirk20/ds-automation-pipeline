@@ -83,10 +83,10 @@ No entry (or loose video): `default_caption`, with a warning naming the product.
   aborts the whole tick with non-zero exit. Prune claims older than 2 days on each write.
 - A crash after claiming means a missed slot, never a double post. Nothing re-posts a claimed slot.
 - `state.posted` maps a Drive video file ID to `"slotID RFC3339time"`. It is written in the SAME state.json write as the
-  claim (so before any publish), never pruned, and never read back as "retry". A posted clip is never picked again: the
+  claim (so before any publish), pruned only when a new round starts, and never read back as "retry". A posted clip is not picked again in the same round: the
   pick works on a copy of the candidates without posted IDs (checked against the live state, so two due slots in one
-  tick differ). If nothing unposted is left the slot fails before its claim ("no unposted videos left: add new clips to Drive
-  videos/"). DRY_RUN=1 writes no claim and no `posted` entry. An old state.json with only `claims` loads fine.
+  tick differ). When every clip in Drive is posted, their `posted` entries are removed and a new round starts from the
+  full list (saved with that slot's claim write; entries of clips no longer in Drive stay). DRY_RUN=1 writes no claim and no `posted` entry. An old state.json with only `claims` loads fine.
   Rollback warning: an older binary drops `posted` on its next claim write, so back up state.json before rolling back.
 - `paused = yes`: nothing is due.
 
